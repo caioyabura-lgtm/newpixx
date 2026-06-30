@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monte sua arte</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111;
+      color: #f5f5f5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 0, #2a2a2a 0, transparent 38rem),
+        #111;
+    }
+
+    button, input { font: inherit; }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 42px 0 56px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+
+    h1 {
+      margin: 0 0 7px;
+      font-size: clamp(1.7rem, 4vw, 2.7rem);
+      letter-spacing: -.04em;
+    }
+
+    .intro, .hint {
+      margin: 0;
+      color: #aaa;
+    }
+
+    .editor {
+      padding: 18px;
+      border: 1px solid #333;
+      border-radius: 20px;
+      background: rgba(26, 26, 26, .92);
+      box-shadow: 0 22px 70px rgba(0, 0, 0, .35);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    .tray {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 72px;
+    }
+
+    .tray-label {
+      color: #999;
+      font-size: .82rem;
+      margin-right: 4px;
+    }
+
+    .tray-item {
+      display: grid;
+      place-items: center;
+      width: 122px;
+      height: 62px;
+      padding: 10px;
+      border: 1px solid #444;
+      border-radius: 12px;
+      background: #252525;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      transition: border-color .2s, background .2s, opacity .2s;
+    }
+
+    .tray-item:hover { border-color: #777; background: #2d2d2d; }
+    .tray-item.placed { opacity: .32; pointer-events: none; }
+    .tray-item img { max-width: 100%; max-height: 100%; pointer-events: none; }
+
+    .actions { display: flex; gap: 9px; flex-wrap: wrap; justify-content: end; }
+
+    .button {
+      min-height: 43px;
+      padding: 0 17px;
+      border: 1px solid #444;
+      border-radius: 11px;
+      background: #272727;
+      color: #fff;
+      cursor: pointer;
+      transition: transform .15s, background .15s;
+    }
+
+    .button:hover { background: #343434; }
+    .button:active { transform: translateY(1px); }
+    .button.primary { border-color: #fff; background: #fff; color: #111; font-weight: 700; }
+    .button.primary:hover { background: #ddd; }
+
+    .stage-wrap {
+      overflow: hidden;
+      border: 1px solid #444;
+      border-radius: 12px;
+      background: #333;
+    }
+
+    #stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1969 / 591;
+      overflow: hidden;
+      background: url("fundo.png") center / 100% 100% no-repeat;
+    }
+
+    .placed-item {
+      position: absolute;
+      left: 0;
+      top: 0;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      transform-origin: top left;
+    }
+
+    .placed-item:active { cursor: grabbing; }
+    .placed-item img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .placed-item.selected::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border: 2px dashed rgba(255, 255, 255, .9);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 46px;
+      margin-top: 13px;
+    }
+
+    .size-control {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      color: #bbb;
+      font-size: .9rem;
+    }
+
+    .size-control.visible { display: flex; }
+    .size-control input { flex: 1; accent-color: #fff; }
+    #selection-name { min-width: 72px; color: #fff; font-weight: 650; }
+    #remove { display: none; }
+    #remove.visible { display: inline-block; }
+
+    .status {
+      margin-left: auto;
+      color: #969696;
+      font-size: .84rem;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 20px, 1180px); padding-top: 24px; }
+      header, .toolbar { align-items: stretch; flex-direction: column; }
+      .toolbar { gap: 12px; }
+      .tray { overflow-x: auto; }
+      .actions { justify-content: stretch; }
+      .actions .button { flex: 1; }
+      .editor { padding: 11px; border-radius: 15px; }
+      .controls { flex-wrap: wrap; }
+      .size-control { flex-basis: 100%; }
+      .status { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>Monte sua arte</h1>
+        <p class="intro">Arraste os elementos e escolha a posição ideal.</p>
+      </div>
+      <p class="hint">A imagem final será gerada em alta resolução.</p>
+    </header>
+
+    <section class="editor">
+      <div class="toolbar">
+        <div class="tray" aria-label="Elementos disponíveis">
+          <span class="tray-label">Elementos</span>
+          <div class="tray-item" data-id="logo" role="button" tabindex="0" aria-label="Adicionar logo">
+            <img src="logo.png" alt="Logo">
+          </div>
+          <div class="tray-item" data-id="telefone" role="button" tabindex="0" aria-label="Adicionar telefone">
+            <img src="telefone.png" alt="Telefone">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="button" id="reset" type="button">Recomeçar</button>
+          <button class="button primary" id="download" type="button">Gerar imagem</button>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <div id="stage" aria-label="Área de montagem"></div>
+      </div>
+
+      <div class="controls">
+        <label class="size-control" id="size-control">
+          <span id="selection-name">Elemento</span>
+          <span>Tamanho</span>
+          <input id="size" type="range" min="8" max="80" step=".2" value="25">
+        </label>
+        <button class="button" id="remove" type="button">Remover</button>
+        <span class="status" id="status">Arraste um elemento para a arte</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const NATIVE_WIDTH = 1969;
+    const NATIVE_HEIGHT = 591;
+
+    const definitions = {
+      logo: { src: "logo.png", label: "Logo", ratio: 1701 / 455, width: 26, x: 8, y: 18 },
+      telefone: { src: "telefone.png", label: "Telefone", ratio: 3574 / 307, width: 36, x: 56, y: 58 }
+    };
+
+    const stage = document.querySelector("#stage");
+    const status = document.querySelector("#status");
+    const sizeControl = document.querySelector("#size-control");
+    const sizeInput = document.querySelector("#size");
+    const selectionName = document.querySelector("#selection-name");
+    const removeButton = document.querySelector("#remove");
+    const items = new Map();
+    let selectedId = null;
+    let drag = null;
+
+    const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+    function renderItem(item) {
+      item.el.style.width = `${item.width}%`;
+      item.el.style.height = `${item.width * (NATIVE_WIDTH / NATIVE_HEIGHT) / item.ratio}%`;
+      item.x = clamp(item.x, 0, 100 - item.width);
+      const height = item.width * (NATIVE_WIDTH / NATIVE_HEIGHT) / item.ratio;
+      item.y = clamp(item.y, 0, 100 - height);
+      item.el.style.left = `${item.x}%`;
+      item.el.style.top = `${item.y}%`;
+    }
+
+    function selectItem(id) {
+      selectedId = id;
+      document.querySelectorAll(".placed-item").forEach(el => {
+        el.classList.toggle("selected", el.dataset.id === id);
+      });
+
+      const item = items.get(id);
+      sizeControl.classList.toggle("visible", Boolean(item));
+      removeButton.classList.toggle("visible", Boolean(item));
+      if (item) {
+        selectionName.textContent = definitions[id].label;
+        sizeInput.value = item.width;
+        status.textContent = "Arraste para mover ou ajuste o tamanho";
+      }
+    }
+
+    function addItem(id, clientX, clientY) {
+      if (items.has(id)) {
+        selectItem(id);
+        return items.get(id);
+      }
+
+      const definition = definitions[id];
+      const el = document.createElement("div");
+      el.className = "placed-item";
+      el.dataset.id = id;
+      el.innerHTML = `<img src="${definition.src}" alt="${definition.label}">`;
+      stage.appendChild(el);
+
+      const rect = stage.getBoundingClientRect();
+      let x = definition.x;
+      let y = definition.y;
+      if (Number.isFinite(clientX) && Number.isFinite(clientY)) {
+        x = ((clientX - rect.left) / rect.width) * 100 - definition.width / 2;
+        y = ((clientY - rect.top) / rect.height) * 100;
+      }
+
+      const item = { id, el, x, y, width: definition.width, ratio: definition.ratio };
+      items.set(id, item);
+      document.querySelector(`.tray-item[data-id="${id}"]`).classList.add("placed");
+      el.addEventListener("pointerdown", startPlacedDrag);
+      renderItem(item);
+      selectItem(id);
+      return item;
+    }
+
+    function startPlacedDrag(event) {
+      event.preventDefault();
+      const id = event.currentTarget.dataset.id;
+      const item = items.get(id);
+      selectItem(id);
+      drag = { type: "placed", id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: item.x, y: item.y };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+
+    document.querySelectorAll(".tray-item").forEach(trayItem => {
+      trayItem.addEventListener("pointerdown", event => {
+        if (items.has(trayItem.dataset.id)) return;
+        event.preventDefault();
+        drag = { type: "tray", id: trayItem.dataset.id, pointerId: event.pointerId };
+        trayItem.setPointerCapture(event.pointerId);
+        status.textContent = "Solte sobre a arte";
+      });
+
+      trayItem.addEventListener("keydown", event => {
+        if ((event.key === "Enter" || event.key === " ") && !items.has(trayItem.dataset.id)) {
+          event.preventDefault();
+          addItem(trayItem.dataset.id);
+        }
+      });
+    });
+
+    window.addEventListener("pointermove", event => {
+      if (!drag || drag.type !== "placed" || drag.pointerId !== event.pointerId) return;
+      const rect = stage.getBoundingClientRect();
+      const item = items.get(drag.id);
+      item.x = drag.x + ((event.clientX - drag.startX) / rect.width) * 100;
+      item.y = drag.y + ((event.clientY - drag.startY) / rect.height) * 100;
+      renderItem(item);
+    });
+
+    window.addEventListener("pointerup", event => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      if (drag.type === "tray") {
+        const rect = stage.getBoundingClientRect();
+        const inside = event.clientX >= rect.left && event.clientX <= rect.right &&
+          event.clientY >= rect.top && event.clientY <= rect.bottom;
+        if (inside) addItem(drag.id, event.clientX, event.clientY);
+        else status.textContent = "Arraste um elemento para a arte";
+      }
+      drag = null;
+    });
+
+    stage.addEventListener("pointerdown", event => {
+      if (event.target === stage) selectItem(null);
+    });
+
+    sizeInput.addEventListener("input", () => {
+      const item = items.get(selectedId);
+      if (!item) return;
+      item.width = Number(sizeInput.value);
+      renderItem(item);
+    });
+
+    removeButton.addEventListener("click", () => {
+      const item = items.get(selectedId);
+      if (!item) return;
+      item.el.remove();
+      items.delete(selectedId);
+      document.querySelector(`.tray-item[data-id="${selectedId}"]`).classList.remove("placed");
+      selectItem(null);
+      status.textContent = "Elemento removido";
+    });
+
+    function resetEditor() {
+      items.forEach(item => item.el.remove());
+      items.clear();
+      document.querySelectorAll(".tray-item").forEach(el => el.classList.remove("placed"));
+      Object.keys(definitions).forEach(id => addItem(id));
+      selectItem(null);
+      status.textContent = "Arraste os elementos para escolher a posição";
+    }
+
+    document.querySelector("#reset").addEventListener("click", resetEditor);
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = src;
+      });
+    }
+
+    document.querySelector("#download").addEventListener("click", async () => {
+      const button = document.querySelector("#download");
+      button.disabled = true;
+      button.textContent = "Gerando...";
+      status.textContent = "Preparando sua imagem";
+
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = NATIVE_WIDTH;
+        canvas.height = NATIVE_HEIGHT;
+        const context = canvas.getContext("2d");
+        const background = await loadImage("fundo.png");
+        context.drawImage(background, 0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+
+        for (const item of items.values()) {
+          const image = await loadImage(definitions[item.id].src);
+          const width = NATIVE_WIDTH * item.width / 100;
+          const height = width / item.ratio;
+          const x = NATIVE_WIDTH * item.x / 100;
+          const y = NATIVE_HEIGHT * item.y / 100;
+          context.drawImage(image, x, y, width, height);
+        }
+
+        const link = document.createElement("a");
+        link.download = "arte-antonoff.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        status.textContent = "Imagem gerada com sucesso";
+      } catch (error) {
+        console.error(error);
+        status.textContent = "Não foi possível gerar a imagem";
+        alert("Não foi possível gerar a imagem. Abra esta página por um servidor local e tente novamente.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Gerar imagem";
+      }
+    });
+
+    resetEditor();
+  </script>
+</body>
+</html>
